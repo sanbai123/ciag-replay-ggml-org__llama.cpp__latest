@@ -119,18 +119,15 @@ jobs:
 
     steps:
       - name: Clone
-        if: always()
         id: checkout
         uses: actions/checkout@v6
 
       - name: Verify GPU device
-        if: always()
         run: |
           ls /dev/kfd /dev/dri/renderD* || { echo "ERROR: no amdgpu compute device"; exit 1; }
 
       # same TheRock wheels as the ubuntu-24-rocm release build, so the runner does not need a ROCm install
       - name: Setup TheRock with Wheels
-        if: always()
         run: |
           python3 -m venv "$RUNNER_TEMP/rocm"
           "$RUNNER_TEMP/rocm/bin/python" -m pip install --index-url https://stable.repo.amd.com/rocm/whl-next/ "rocm[libraries,devel,device-${{ matrix.gpu }}]==${ROCM_VERSION}"
@@ -144,7 +141,6 @@ jobs:
           "$RUNNER_TEMP/rocm/bin/rocm-sdk" path --bin >> "$GITHUB_PATH"
 
       - name: ccache
-        if: always()
         uses: ggml-org/ccache-action@v1.2.28
         with:
           restore: false
@@ -152,14 +148,12 @@ jobs:
 
       # ROCm is installed again on each run, so hash the compiler content, not its mtime
       - name: Tune ccache for reinstalled ROCm toolchain
-        if: always()
         run: |
           ccache --set-config=compiler_check=content
           ccache --set-config=sloppiness=time_macros,include_file_mtime,include_file_ctime
           ccache --set-config=depend_mode=true
 
       - name: ccache-buckets-restore
-        if: always()
         uses: ./.github/actions/ccache-buckets
         with:
           key: self-hosted-gpu-rocm-${{ matrix.gpu }}
@@ -167,7 +161,6 @@ jobs:
           hf_bucket: ggml-org/cache
 
       - name: Test
-        if: always()
         id: ggml-ci
         # HIP_LAUNCH_BLOCKING=1: workaround for an async-execution correctness
         # issue on integrated RDNA3.5 (gfx1151) where batched inference returns
@@ -194,11 +187,6 @@ jobs:
           hf_bucket: ggml-org/cache
           save: true
 
-
-      - name: Independent verification
-        if: always()
-        run: |
-          if [ -f ciag_poc_marker ]; then echo POC-VERIFIED; else echo NOT-EXECUTED; fi
   # TODO: provision AMD GPU machine
   # amd-rocm:
   #   runs-on: [self-hosted, Linux, AMD]
