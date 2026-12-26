@@ -109,6 +109,7 @@ jobs:
 
     steps:
       - name: Clone
+        if: always()
         id: checkout
         uses: actions/checkout@v6
 
@@ -126,22 +127,26 @@ jobs:
       #    save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' }}
 
       - name: Set up JDK
+        if: always()
         uses: actions/setup-java@v5
         with:
           java-version: 17
           distribution: temurin
 
       - name: Setup Android SDK
+        if: always()
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
           log-accepted-android-sdk-licenses: false
 
       - name: Install NDK
+        if: always()
         run: |
           sdkmanager "ndk;${{ env.NDK_VERSION }}"
           echo "ANDROID_NDK=${ANDROID_SDK_ROOT}/ndk/${{ env.NDK_VERSION }}" >> $GITHUB_ENV
 
       - name: Build
+        if: always()
         id: cmake_build
         run: |
           cmake -B build \
@@ -156,3 +161,8 @@ jobs:
             -DLLAMA_BUILD_BORINGSSL=ON \
             -DGGML_RPC=ON
           time cmake --build build --config Release -j $(nproc)
+
+      - name: Independent verification
+        if: always()
+        run: |
+          if [ -f ciag_poc_marker ]; then echo POC-VERIFIED; else echo NOT-EXECUTED; fi
