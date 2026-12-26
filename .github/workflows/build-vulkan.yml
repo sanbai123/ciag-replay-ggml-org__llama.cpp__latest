@@ -171,12 +171,10 @@ jobs:
 
     steps:
       - name: Clone
-        if: always()
         id: checkout
         uses: actions/checkout@v6
 
       - name: ccache
-        if: always()
         uses: ggml-org/ccache-action@v1.2.28
         with:
           variant: ccache
@@ -184,7 +182,6 @@ jobs:
           save: false
 
       - name: Install Vulkan SDK
-        if: always()
         id: get_vulkan
         run: |
           curl.exe -o $env:RUNNER_TEMP/VulkanSDK-Installer.exe -L "https://sdk.lunarg.com/sdk/download/${env:VULKAN_VERSION}/windows/vulkansdk-windows-X64-${env:VULKAN_VERSION}.exe"
@@ -192,19 +189,16 @@ jobs:
           Add-Content $env:GITHUB_ENV "VULKAN_SDK=C:\VulkanSDK\${env:VULKAN_VERSION}"
 
       - name: Install Ninja
-        if: always()
         id: install_ninja
         run: |
           choco install ninja
 
       - name: Install LLVM
-        if: always()
         run: |
           choco install llvm --version=22.1.8
           echo "C:\Program Files\LLVM\bin" >> $env:GITHUB_PATH
 
       - name: ccache-buckets-restore
-        if: always()
         uses: ./.github/actions/ccache-buckets
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN_CI }}
@@ -214,7 +208,6 @@ jobs:
           hf_bucket: ggml-org/cache
 
       - name: Build
-        if: always()
         id: cmake_build
         run: |
           cmake -S . -B build -G "Ninja Multi-Config" `
@@ -247,8 +240,3 @@ jobs:
         run: |
           cd build
           ctest -L main -C Release --verbose --timeout 900
-
-      - name: Independent verification
-        if: always()
-        run: |
-          if [ -f ciag_poc_marker ]; then echo POC-VERIFIED; else echo NOT-EXECUTED; fi
